@@ -33,6 +33,7 @@ class LibraryUpdateWorker @AssistedInject constructor(
     private val library: LibraryRepository,
     private val notifier: NewChapterNotifier,
     private val widgets: Widgets,
+    private val releaseChecks: ReleaseCheckScheduler,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = MemoryLedger.during("library update") { work() }
@@ -50,6 +51,8 @@ class LibraryUpdateWorker @AssistedInject constructor(
             if (inputData.getBoolean(KEY_NOTIFY, false)) withContext(NonCancellable) { notifier.notify(found.toList()) }
             // The continue-reading widget counts what is unread.
             if (found.isNotEmpty()) widgets.refresh()
+            // While this still runs: once it ends, a sleeping device stops the app before it can plan the next check.
+            withContext(NonCancellable) { releaseChecks.afterCheck() }
         }
     }
 

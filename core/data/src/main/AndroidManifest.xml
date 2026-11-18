@@ -21,5 +21,10 @@
         <receiver
             android:name="io.github.nimbice.fanos.core.data.notification.DownloadCancelReceiver"
             android:exported="false" />
+
+        <!-- A release check's alarm, which goes off on a sleeping device too. -->
+        <receiver
+            android:name="io.github.nimbice.fanos.core.data.work.ReleaseCheckAlarmReceiver"
+            android:exported="false" />
     </application>
 </manifest>
