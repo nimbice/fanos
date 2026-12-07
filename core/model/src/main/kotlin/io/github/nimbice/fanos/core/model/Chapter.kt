@@ -22,7 +22,29 @@ data class Chapter(
     val seenAfter: Long? = null,
 ) {
     val isRead: Boolean get() = readAt != null
+
+    /**
+     * When it came out to read, epoch milliseconds: the site's date, or, for a chapter [heldBack], when this device
+     * first saw it. Null for a chapter the site doesn't date.
+     */
+    val outAt: Long? get() = if (heldBack(publishedAt, seenAfter)) addedAt ?: publishedAt else publishedAt
 }
+
+/**
+ * Whether a chapter its site dates [publishedAt] could only be read later than that: a check for new chapters well
+ * after the date ([seenAfter], the last one before the chapter was first seen) still didn't list it. A chapter out early
+ * for subscribers keeps the date it had for them when it opens to everyone, weeks on; a site that copies another's
+ * chapters may copy their dates too. A date with no time (midnight UTC) may be any time that day. An hour is left for
+ * a site slow to show a chapter it has just dated.
+ */
+fun heldBack(publishedAt: Long?, seenAfter: Long?): Boolean {
+    if (publishedAt == null || seenAfter == null) return false
+    val byThen = if (publishedAt % DAY_MS == 0L) publishedAt + DAY_MS else publishedAt
+    return seenAfter - byThen > HELD_BACK_MS
+}
+
+private const val DAY_MS = 86_400_000L
+private const val HELD_BACK_MS = 60 * 60 * 1000L
 
 /** A chapter that arrived in a library novel, as the Updates list shows it. */
 data class RecentChapter(

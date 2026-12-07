@@ -1,6 +1,7 @@
 package io.github.nimbice.fanos.core.data.release
 
 import io.github.nimbice.fanos.core.model.Chapter
+import io.github.nimbice.fanos.core.model.heldBack
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -49,9 +50,20 @@ fun siteDated(chapters: Int, dated: Int): Boolean = dated > 0 && dated >= chapte
  * (leaving out the ones that came with the novel when it was added).
  */
 fun releaseDays(chapters: List<Chapter>, zone: ZoneId): List<LocalDate> {
-    val dated = chapters.mapNotNull { it.publishedAt }
+    // A chapter the site dates long before it could be read came out when it was first seen.
+    val dated = chapters.mapNotNull { it.outAt }
     val seen = chapters.mapNotNull { it.addedAt }
     return releaseTimes(chapters.size, dated.size, seen.minOrNull(), dated, seen).map { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+}
+
+/**
+ * The site's own times that tell when a novel's chapters come out, of [told], the ones that weren't held back
+ * ([heldBack]): none of them once a chapter newer than them all was ([held], when each was first seen), as its
+ * chapters now come out under dates long past, and those times are when its subscribers got them.
+ */
+fun siteTimes(told: List<Long>, held: List<Long>): List<Long> {
+    val lastHeld = held.maxOrNull() ?: return told
+    return if (told.any { it > lastHeld }) told else emptyList()
 }
 
 /**
@@ -70,9 +82,12 @@ fun releaseTimes(chapters: Int, dated: Int, firstAdded: Long?, published: List<L
  * device's checks found them.
  */
 fun releaseTime(chapters: List<Chapter>, zone: ZoneId): ReleaseTime? {
-    val dated = chapters.mapNotNull { it.publishedAt }
+    val dated = chapters.count { it.publishedAt != null }
+    val (held, told) = chapters.filter { it.publishedAt != null }.partition { heldBack(it.publishedAt, it.seenAfter) }
     // A site that dates its chapters without a time of day says nothing of when: the checks may.
-    val site = if (siteDated(chapters.size, dated.size)) releaseTime(dated, zone) else null
+    val site =
+        if (siteDated(chapters.size, dated)) releaseTime(siteTimes(told.mapNotNull { it.publishedAt }, held.mapNotNull { it.addedAt }), zone)
+        else null
     return site ?: estimatedReleaseTime(checkWindows(chapters), zone)
 }
 

@@ -44,9 +44,38 @@ class ChapterAgeTest {
 
     @Test
     fun `the site's date goes before the day it was seen`() {
-        val seen = chapter(publishedAt = at(today.minusDays(5).atTime(9, 0)), addedAt = at(today.atTime(8, 0)), seenAfter = at(today.minusDays(1).atTime(8, 0)))
+        // No check between the site's date and the one that found it: the date may well be right.
+        val seen = chapter(publishedAt = at(today.minusDays(5).atTime(9, 0)), addedAt = at(today.atTime(8, 0)), seenAfter = at(today.minusDays(6).atTime(8, 0)))
 
         assertEquals(today.minusDays(5), chapterDay(seen, zone))
+    }
+
+    @Test
+    fun `a chapter dated long before a check that didn't list it goes by the day it was first seen`() {
+        // Out early for subscribers eight weeks ago, opened to everyone today under that date.
+        val opened = chapter(publishedAt = at(today.minusDays(54).atTime(5, 0)), addedAt = at(today.atTime(9, 1)), seenAfter = at(today.atTime(2, 25)))
+
+        assertEquals(today, chapterDay(opened, zone))
+        assertEquals("Today", daysAgo(chapterDay(opened, zone)!!, today))
+    }
+
+    @Test
+    fun `a chapter dated just before a check that didn't list it yet keeps the site's date`() {
+        // The site was a few minutes showing it.
+        val slow = chapter(publishedAt = at(today.minusDays(1).atTime(23, 50)), addedAt = at(today.atTime(6, 0)), seenAfter = at(today.atTime(0, 5)))
+
+        assertEquals(today.minusDays(1), chapterDay(slow, zone))
+    }
+
+    @Test
+    fun `a date with no time isn't held back by a check later that day`() {
+        val day = today.minusDays(2)
+        val midnightUtc = day.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val sameDay = chapter(publishedAt = midnightUtc, addedAt = midnightUtc + 20 * 3_600_000L, seenAfter = midnightUtc + 14 * 3_600_000L)
+        val daysOn = chapter(publishedAt = midnightUtc, addedAt = at(today.atTime(9, 0)), seenAfter = at(today.atTime(3, 0)))
+
+        assertEquals(day, chapterDay(sameDay, zone))
+        assertEquals(today, chapterDay(daysOn, zone))
     }
 
     @Test

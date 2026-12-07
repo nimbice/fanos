@@ -22,6 +22,8 @@ import java.time.ZoneId
 import io.github.nimbice.fanos.core.data.release.ReleaseTime
 import io.github.nimbice.fanos.core.data.release.releaseTime
 import io.github.nimbice.fanos.core.data.release.siteDated
+import io.github.nimbice.fanos.core.data.release.siteTimes
+import io.github.nimbice.fanos.core.model.heldBack
 import io.github.nimbice.fanos.core.data.release.estimatedReleaseTime
 import io.github.nimbice.fanos.core.data.release.estimatedReleaseRange
 import io.github.nimbice.fanos.core.data.release.ReleaseRange
@@ -56,10 +58,14 @@ class RecentRepository @Inject constructor(
             .filter { it.status == NovelStatus.Ongoing || it.status == NovelStatus.Unknown }
             .mapNotNull { novel ->
                 val rows = times[novel.novelId] ?: return@mapNotNull null
-                val published = rows.mapNotNull { it.publishedAt }.filter { it >= since }
-                val chosen = releaseTimes(novel.chapters, novel.dated, novel.firstAddedAt, published, rows.map { it.addedAt })
+                // A chapter the site dates long before it could be read (one out early for subscribers) came out when it
+                // was first seen, and its date says nothing of the time of day.
+                val (held, plain) = rows.partition { heldBack(it.publishedAt, it.seenAfter) }
+                val told = plain.mapNotNull { it.publishedAt }.filter { it >= since }
+                val opened = held.map { it.addedAt }.filter { it >= since }
+                val chosen = releaseTimes(novel.chapters, novel.dated, novel.firstAddedAt, told + opened, rows.map { it.addedAt })
                 // The site's own time; else, a site that gives none or dates without one, as the checks have it.
-                val site = if (siteDated(novel.chapters, novel.dated)) releaseTime(published, zone) else null
+                val site = if (siteDated(novel.chapters, novel.dated)) releaseTime(siteTimes(told, opened), zone) else null
                 val windows = rows.mapNotNull { row -> row.seenAfter?.let { it to row.addedAt } }
                 NovelReleaseDays(
                     novel.novelId,

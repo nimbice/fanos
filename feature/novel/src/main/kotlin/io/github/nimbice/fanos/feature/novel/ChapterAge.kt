@@ -2,6 +2,7 @@ package io.github.nimbice.fanos.feature.novel
 
 import io.github.nimbice.fanos.core.designsystem.component.number
 import io.github.nimbice.fanos.core.model.Chapter
+import io.github.nimbice.fanos.core.model.heldBack
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -13,11 +14,13 @@ private const val DAY_MS = 86_400_000L
 
 /**
  * The day the chapter list gives [chapter]: the site's date, or, for an undated chapter that turned up after the novel's
- * first fetch, the day this device first saw it listed. Null for an undated chapter the novel came with: when that came
- * out, nothing here can say.
+ * first fetch, the day this device first saw it listed. That day too for a chapter the site dates long before it could
+ * be read ([heldBack]: one out early for subscribers, opened to everyone weeks later under its old date), which
+ * would otherwise show as weeks old the day it came out. Null for an undated chapter the novel came with: when that
+ * came out, nothing here can say.
  */
 internal fun chapterDay(chapter: Chapter, zone: ZoneId): LocalDate? =
-    chapter.publishedAt?.let { siteDay(it, zone) }
+    chapter.publishedAt?.takeUnless { heldBack(it, chapter.seenAfter) }?.let { siteDay(it, zone) }
         ?: chapter.addedAt?.takeIf { chapter.seenAfter != null }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
 
 /**

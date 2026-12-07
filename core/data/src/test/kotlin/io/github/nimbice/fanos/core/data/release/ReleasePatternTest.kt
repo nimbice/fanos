@@ -179,6 +179,34 @@ class ReleasePatternTest {
     }
 
     @Test
+    fun `chapters out early for subscribers go by when they opened to everyone`() {
+        val zone = ZoneOffset.UTC
+        fun at(day: LocalDate, hour: Int, minute: Int = 0) = day.atTime(hour, minute).toInstant(ZoneOffset.UTC).toEpochMilli()
+        // The novel came with twelve chapters, dated weekly at noon; since then one opens each Sunday about 14:20,
+        // under the date its subscribers got it, eight weeks before.
+        val start = LocalDate.of(2026, 6, 2)
+        val came = List(12) { Chapter(it.toLong(), 1, "u$it", "C$it", it, publishedAt = at(start.plusWeeks(it.toLong()), 12), addedAt = at(LocalDate.of(2026, 9, 1), 9)) }
+        val sundays = List(6) { LocalDate.of(2026, 9, 6).plusWeeks(it.toLong()) }
+        val opened =
+            sundays.mapIndexed { i, sunday ->
+                Chapter(100L + i, 1, "o$i", "O$i", 12 + i, publishedAt = at(sunday.minusWeeks(8).plusDays(2), 12), addedAt = at(sunday, 15), seenAfter = at(sunday, 14))
+            }
+
+        // The days they could be read, not the dates they carry.
+        assertEquals(sundays, releaseDays(came + opened, zone).takeLast(6))
+        // And the time of day from the checks that found them, not the subscribers' noon.
+        assertEquals(estimatedReleaseTime(checkWindows(opened), zone), releaseTime(came + opened, zone))
+        assertEquals(ReleaseTime.Window(LocalTime.of(14, 0), LocalTime.of(15, 0), estimated = true), releaseTime(came + opened, zone))
+    }
+
+    @Test
+    fun `the site's times stand until a newer chapter is held back`() {
+        assertEquals(listOf(10L, 20L), siteTimes(listOf(10L, 20L), emptyList()))
+        assertEquals(listOf(10L, 40L), siteTimes(listOf(10L, 40L), listOf(30L)))
+        assertEquals(emptyList(), siteTimes(listOf(10L, 20L), listOf(30L)))
+    }
+
+    @Test
     fun `times of day in words`() {
         assertEquals("around 6\u00A0PM", timeText(ReleaseTime.At(LocalTime.of(18, 0))))
         assertEquals("around 6:30\u00A0AM", timeText(ReleaseTime.At(LocalTime.of(6, 30))))
