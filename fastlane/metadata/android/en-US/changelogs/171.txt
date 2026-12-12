@@ -1,0 +1,3 @@
+• New chapters: checks due while your phone sleeps now run on time. Before, Android could hold them back for hours, or skip them until morning.
+• Fixed: a chapter found while your phone slept could stay stuck on downloading until you woke the phone.
+• A chapter that comes out early for supporters and opens to everyone weeks later now counts from the day everyone could read it, instead of showing as weeks old and throwing off the novel's usual release day and time.

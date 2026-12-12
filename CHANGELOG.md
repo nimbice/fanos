@@ -3,6 +3,12 @@
 What changed in each release of Fanos, newest first. The newest is always on the
 [releases page](https://github.com/nimbice/fanos/releases/latest).
 
+## 0.1.10 (2026-12-12)
+
+- New chapters: checks due while your phone sleeps now run on time. Before, Android could hold them back for hours, or skip them until morning.
+- Fixed: a chapter found while your phone slept could stay stuck on downloading until you woke the phone.
+- A chapter that comes out early for supporters and opens to everyone weeks later now counts from the day everyone could read it, instead of showing as weeks old and throwing off the novel's usual release day and time.
+
 ## 0.1.9 (2026-11-17)
 
 - New chapters: for a novel whose chapters come out at a slightly different time each day, Fanos now checks every half hour around when they usually appear, so it settles on a likely time and finds new chapters sooner. Before, such a novel could go weeks without one.
